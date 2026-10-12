@@ -115,6 +115,8 @@ terminal event может иметь ID `-1`, тогда следующий curs
 | Методы | Назначение |
 |---|---|
 | `skills.list()` | Навыки: bundle, available, setup_state, mandatory |
+| `skills.source()`, `versions()`, `sourceDiff()`, `copyPreview()`, `settings()` | Чтение навыка (`skills:read`) |
+| `skills.copy()`, `saveSourceFiles()`, `rollback()`, `updateFromSource()`, `setAutoUpdate()`, `updateInstall()`, `revertInstall()`, `setInstallAutoUpdate()` | Копии, правка и версии (`skills:write`) |
 | `specialists.list()` | ID и описание специалистов |
 | `execPlan.defaults()` | Превью plan, nullable pins, options без разговора |
 | `conversations.create({...})` | Создать разговор без вызова модели |
@@ -163,8 +165,12 @@ const publication = await iskra.apps.get(app.id, { version: app.version });
 Обновление: `apps.publishVersion(appId, {bundle, activate?})`.
 Нужен scope `apps:publish`. GET возвращает состояние ровно запрошенной
 публикации; `publication.state` и `probe_error` проверяются вместе.
-`409 approval_required` сохраняет сведения в `APIError.rawBody.params`;
-повторная отправка архива для обхода подтверждения не требуется.
+`ready_not_active` означает готовую версию, запрошенная активация которой
+не выполнена.
+При отзыве права внешней публикации прежняя текущая версия сохраняется;
+после возврата права новую ready-версию владелец активирует явно.
+`publication.outcome` сохраняет результат конкретной попытки независимо
+от последующих смен текущей версии.
 
 ```ts
 const models = await iskra.openai.models();

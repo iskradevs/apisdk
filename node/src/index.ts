@@ -164,6 +164,158 @@ export class Skills {
   list(options?: T.RequestOptions): Promise<T.SkillsResponse> {
     return this.#transport.json("GET", `${v1}/skills`, undefined, undefined, options);
   }
+  #path(bundle: string, tail: string): string {
+    return `${v1}/skills/${segment(bundle)}/${tail}`;
+  }
+  source(
+    bundle: string,
+    query: T.SkillScopeQuery = {},
+    options?: T.RequestOptions,
+  ): Promise<T.SkillSourceTree> {
+    return this.#transport.json("GET", this.#path(bundle, "source"), undefined, query, options);
+  }
+  versions(bundle: string, options?: T.RequestOptions): Promise<T.SkillVersionsResponse> {
+    return this.#transport.json(
+      "GET",
+      this.#path(bundle, "versions"),
+      undefined,
+      undefined,
+      options,
+    );
+  }
+  sourceDiff(
+    bundle: string,
+    query: T.SkillDiffQuery,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillSourceDiff> {
+    return this.#transport.json(
+      "GET",
+      this.#path(bundle, "source-diff"),
+      undefined,
+      query,
+      options,
+    );
+  }
+  copyPreview(
+    bundle: string,
+    query: T.SkillCopyQuery = {},
+    options?: T.RequestOptions,
+  ): Promise<T.SkillCopyPreview> {
+    return this.#transport.json(
+      "GET",
+      this.#path(bundle, "copy-preview"),
+      undefined,
+      query,
+      options,
+    );
+  }
+  settings(
+    bundle: string,
+    query: T.SkillScopeQuery = {},
+    options?: T.RequestOptions,
+  ): Promise<T.Extensible> {
+    return this.#transport.json("GET", this.#path(bundle, "settings"), undefined, query, options);
+  }
+  copy(
+    bundle: string,
+    request: T.SkillCopyRequest,
+    query: T.SkillScopeQuery = {},
+    options?: T.RequestOptions,
+  ): Promise<T.SkillCopyCreated> {
+    return this.#transport.json("POST", this.#path(bundle, "copy"), request, query, options);
+  }
+  saveSourceFiles(
+    bundle: string,
+    request: T.SkillSourceFilesRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillVersionCreated> {
+    return this.#transport.json(
+      "PUT",
+      this.#path(bundle, "source/files"),
+      request,
+      undefined,
+      options,
+    );
+  }
+  rollback(
+    bundle: string,
+    version: string,
+    request: T.SkillBaseVersionRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillVersionCreated> {
+    return this.#transport.json(
+      "POST",
+      this.#path(bundle, `versions/${segment(version)}/rollback`),
+      request,
+      undefined,
+      options,
+    );
+  }
+  updateFromSource(
+    bundle: string,
+    request: T.SkillBaseVersionRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillVersionCreated> {
+    return this.#transport.json(
+      "POST",
+      this.#path(bundle, "update-from-source"),
+      request,
+      undefined,
+      options,
+    );
+  }
+  setAutoUpdate(
+    bundle: string,
+    request: T.SkillAutoUpdateRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillAutoUpdateResponse> {
+    return this.#transport.json(
+      "PUT",
+      this.#path(bundle, "auto-update"),
+      request,
+      undefined,
+      options,
+    );
+  }
+  updateInstall(
+    bundle: string,
+    request?: T.SkillInstallGrant,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillInstallResponse> {
+    return this.#transport.json(
+      "POST",
+      this.#path(bundle, "install/update"),
+      request,
+      undefined,
+      options,
+    );
+  }
+  revertInstall(
+    bundle: string,
+    request: T.SkillInstallRevertRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillInstallResponse> {
+    return this.#transport.json(
+      "POST",
+      this.#path(bundle, "install/revert"),
+      request,
+      undefined,
+      options,
+    );
+  }
+  setInstallAutoUpdate(
+    bundle: string,
+    request: T.SkillAutoUpdateRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.SkillInstallResponse> {
+    return this.#transport.json(
+      "PUT",
+      this.#path(bundle, "install/auto-update"),
+      request,
+      undefined,
+      options,
+    );
+  }
 }
 export class Specialists {
   readonly #transport: Transport;

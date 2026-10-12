@@ -18,6 +18,7 @@ from .types import (
     ConversationCreated,
     ConversationRequest,
     ExecPlanDefaults,
+    JSONObject,
     MemoryBrowsePage,
     MemoryBrowseQuery,
     MemoryCollections,
@@ -37,7 +38,21 @@ from .types import (
     RunRequest,
     RunSnapshot,
     RunSSEEvent,
+    SkillAutoUpdateRequest,
+    SkillAutoUpdateResponse,
+    SkillBaseVersionRequest,
+    SkillCopyCreated,
+    SkillCopyPreview,
+    SkillCopyRequest,
+    SkillInstallGrant,
+    SkillInstallResponse,
+    SkillInstallRevertRequest,
+    SkillSourceDiff,
+    SkillSourceFilesRequest,
+    SkillSourceTree,
     SkillsResponse,
+    SkillVersionCreated,
+    SkillVersionsResponse,
     SpecialistsResponse,
     UploadFile,
     UploadResponse,
@@ -71,6 +86,197 @@ class AsyncSkills:
 
     async def list(self, *, options: RequestOptions | None = None) -> SkillsResponse:
         return cast(SkillsResponse, await self._transport.request("GET", "/api/v1/skills", options))
+
+    def _path(self, bundle: str, tail: str) -> str:
+        return f"/api/v1/skills/{segment(bundle)}/{tail}"
+
+    async def source(
+        self,
+        bundle: str,
+        *,
+        install_scope: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SkillSourceTree:
+        return cast(
+            SkillSourceTree,
+            await self._transport.request(
+                "GET", self._path(bundle, "source"), options, query={"install_scope": install_scope}
+            ),
+        )
+
+    async def versions(
+        self, bundle: str, *, options: RequestOptions | None = None
+    ) -> SkillVersionsResponse:
+        return cast(
+            SkillVersionsResponse,
+            await self._transport.request("GET", self._path(bundle, "versions"), options),
+        )
+
+    async def source_diff(
+        self,
+        bundle: str,
+        *,
+        from_version: str,
+        to_version: str,
+        options: RequestOptions | None = None,
+    ) -> SkillSourceDiff:
+        return cast(
+            SkillSourceDiff,
+            await self._transport.request(
+                "GET",
+                self._path(bundle, "source-diff"),
+                options,
+                query={"from": from_version, "to": to_version},
+            ),
+        )
+
+    async def copy_preview(
+        self,
+        bundle: str,
+        *,
+        install_scope: str | None = None,
+        where: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SkillCopyPreview:
+        return cast(
+            SkillCopyPreview,
+            await self._transport.request(
+                "GET",
+                self._path(bundle, "copy-preview"),
+                options,
+                query={"install_scope": install_scope, "where": where},
+            ),
+        )
+
+    async def settings(
+        self,
+        bundle: str,
+        *,
+        install_scope: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> JSONObject:
+        return cast(
+            JSONObject,
+            await self._transport.request(
+                "GET",
+                self._path(bundle, "settings"),
+                options,
+                query={"install_scope": install_scope},
+            ),
+        )
+
+    async def copy(
+        self,
+        bundle: str,
+        request: SkillCopyRequest,
+        *,
+        install_scope: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> SkillCopyCreated:
+        return cast(
+            SkillCopyCreated,
+            await self._transport.request(
+                "POST",
+                self._path(bundle, "copy"),
+                options,
+                body=request,
+                query={"install_scope": install_scope},
+            ),
+        )
+
+    async def save_source_files(
+        self,
+        bundle: str,
+        request: SkillSourceFilesRequest,
+        *,
+        options: RequestOptions | None = None,
+    ) -> SkillVersionCreated:
+        return cast(
+            SkillVersionCreated,
+            await self._transport.request(
+                "PUT", self._path(bundle, "source/files"), options, body=request
+            ),
+        )
+
+    async def rollback(
+        self,
+        bundle: str,
+        version: str,
+        request: SkillBaseVersionRequest,
+        *,
+        options: RequestOptions | None = None,
+    ) -> SkillVersionCreated:
+        return cast(
+            SkillVersionCreated,
+            await self._transport.request(
+                "POST",
+                self._path(bundle, f"versions/{segment(version)}/rollback"),
+                options,
+                body=request,
+            ),
+        )
+
+    async def update_from_source(
+        self,
+        bundle: str,
+        request: SkillBaseVersionRequest,
+        *,
+        options: RequestOptions | None = None,
+    ) -> SkillVersionCreated:
+        return cast(
+            SkillVersionCreated,
+            await self._transport.request(
+                "POST", self._path(bundle, "update-from-source"), options, body=request
+            ),
+        )
+
+    async def set_auto_update(
+        self, bundle: str, request: SkillAutoUpdateRequest, *, options: RequestOptions | None = None
+    ) -> SkillAutoUpdateResponse:
+        return cast(
+            SkillAutoUpdateResponse,
+            await self._transport.request(
+                "PUT", self._path(bundle, "auto-update"), options, body=request
+            ),
+        )
+
+    async def update_install(
+        self,
+        bundle: str,
+        request: SkillInstallGrant | None = None,
+        *,
+        options: RequestOptions | None = None,
+    ) -> SkillInstallResponse:
+        return cast(
+            SkillInstallResponse,
+            await self._transport.request(
+                "POST", self._path(bundle, "install/update"), options, body=request
+            ),
+        )
+
+    async def revert_install(
+        self,
+        bundle: str,
+        request: SkillInstallRevertRequest,
+        *,
+        options: RequestOptions | None = None,
+    ) -> SkillInstallResponse:
+        return cast(
+            SkillInstallResponse,
+            await self._transport.request(
+                "POST", self._path(bundle, "install/revert"), options, body=request
+            ),
+        )
+
+    async def set_install_auto_update(
+        self, bundle: str, request: SkillAutoUpdateRequest, *, options: RequestOptions | None = None
+    ) -> SkillInstallResponse:
+        return cast(
+            SkillInstallResponse,
+            await self._transport.request(
+                "PUT", self._path(bundle, "install/auto-update"), options, body=request
+            ),
+        )
 
 
 class AsyncSpecialists:

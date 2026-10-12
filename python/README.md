@@ -60,7 +60,7 @@ and SSE methods return context managers: use `with` or `async with` directly.
 | `chat` | `create(request)`, `delete(conversation_id)` |
 | `files` | `upload(files, ...)`, `download(conversation_id, path)` |
 | `runs` | `create(request)`, `get(run_id, after=...)`, `cancel(run_id)`, `events(run_id, after=...)`, `wait(run_id, ...)` |
-| `skills` | `list()` |
+| `skills` | `list()`, `source()`, `versions()`, `source_diff()`, `copy_preview()`, `settings()`, `copy()`, `save_source_files()`, `rollback()`, `update_from_source()`, `set_auto_update()`, `update_install()`, `revert_install()`, `set_install_auto_update()` |
 | `specialists` | `list()` |
 | `exec_plan` | `defaults()` |
 | `conversations` | `create(request)`, `context(id)`, `set_workspace(id, directory_id)`, `clear_workspace(id)`, `add_memory_ref(id, reference)`, `update_memory_ref(id, ref_id, access_mode)`, `delete_memory_ref(id, ref_id)` |
@@ -220,11 +220,12 @@ except APIError as error:
 distinguish timeout from other transport failures. `ProtocolError` reports
 invalid JSON/SSE. Non-JSON error bodies are read up to 8 KiB; malformed JSON
 gets an 8 KiB diagnostic preview. JSON error bodies preserve fields such as
-partial answers and Apps `approval_required` parameters. Error/client reprs
-omit credentials; the server response body is retained as data, so apply your
-own logging policy to it. HTTP 409 Apps approval errors may represent an
-accepted version awaiting approval; inspect the error parameters and read
-`apps.get(app_id, version=...)` explicitly.
+partial answers and Problem Details parameters such as `required_scope`.
+Error/client reprs omit credentials; the server response body is retained as
+data, so apply your own logging policy to it. Apps `ready_not_active` means
+the accepted version is ready but its requested activation did not occur.
+Read `apps.get(app_id, version=...)` explicitly: the immutable outcome remains
+`activated`, `not_requested` or `not_activated` after later version changes.
 
 The package covers bearer chat, files, runs, catalogs, context, Memory,
 publication and OpenAI routes. Session key management and app viewer JWT/secret

@@ -100,6 +100,32 @@ function invoke(client, fixture) {
       return client.openai.models();
     case "openai.chatCompletions":
       return client.openai.chatCompletions(request);
+    case "skills.source":
+      return client.skills.source(parts[4], query);
+    case "skills.versions":
+      return client.skills.versions(parts[4]);
+    case "skills.sourceDiff":
+      return client.skills.sourceDiff(parts[4], query);
+    case "skills.copyPreview":
+      return client.skills.copyPreview(parts[4], query);
+    case "skills.settings":
+      return client.skills.settings(parts[4], query);
+    case "skills.copy":
+      return client.skills.copy(parts[4], request, query);
+    case "skills.saveSourceFiles":
+      return client.skills.saveSourceFiles(parts[4], request);
+    case "skills.rollback":
+      return client.skills.rollback(parts[4], parts[6], request);
+    case "skills.updateFromSource":
+      return client.skills.updateFromSource(parts[4], request);
+    case "skills.setAutoUpdate":
+      return client.skills.setAutoUpdate(parts[4], request);
+    case "skills.updateInstall":
+      return client.skills.updateInstall(parts[4], request);
+    case "skills.revertInstall":
+      return client.skills.revertInstall(parts[4], request);
+    case "skills.setInstallAutoUpdate":
+      return client.skills.setInstallAutoUpdate(parts[4], request);
     default:
       throw new Error("Fixture has no public method mapping: " + operation);
   }

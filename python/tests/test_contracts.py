@@ -73,6 +73,16 @@ def invoke(client, case):
     elif operation == "apps.get":
         args = [parts[4]]
         kwargs.update(query)
+    elif operation.startswith("skills.") and operation != "skills.list":
+        args = [parts[4]]
+        if operation == "skills.rollback":
+            args.append(parts[6])
+        if request is not None:
+            args.append(request)
+        if operation == "skills.sourceDiff":
+            kwargs.update({"from_version": query["from"], "to_version": query["to"]})
+        else:
+            kwargs.update(query)
     if request and "multipart" in request:
         multipart = request["multipart"]
         files = [

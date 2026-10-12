@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-09-14",
+  "snapshot_date": "2026-10-03",
   "support": "dev snapshot; availability depends on the installed release and enabled API surfaces",
   "operations": [
     {
@@ -545,6 +545,186 @@
           "when": "В агентском режиме: Указан ручной набор iskra_exec.skills."
         }
       ]
+    },
+    {
+      "id": "skills.source",
+      "method": "GET",
+      "path": "/api/v1/skills/{bundle}/source",
+      "scopes": [
+        "skills:read"
+      ],
+      "description": "Дерево файлов версии навыка, которую показывает карточка.",
+      "sdk_node": "skills.source",
+      "sdk_python": "skills.source",
+      "query": [
+        "install_scope"
+      ],
+      "delegation": false
+    },
+    {
+      "id": "skills.versions",
+      "method": "GET",
+      "path": "/api/v1/skills/{bundle}/versions",
+      "scopes": [
+        "skills:read"
+      ],
+      "description": "История своего навыка или копии.",
+      "sdk_node": "skills.versions",
+      "sdk_python": "skills.versions",
+      "delegation": false
+    },
+    {
+      "id": "skills.sourceDiff",
+      "method": "GET",
+      "path": "/api/v1/skills/{bundle}/source-diff",
+      "scopes": [
+        "skills:read"
+      ],
+      "description": "Разница двух версий bundle@version без ИИ.",
+      "sdk_node": "skills.sourceDiff",
+      "sdk_python": "skills.source_diff",
+      "query": [
+        "from",
+        "to"
+      ],
+      "delegation": false
+    },
+    {
+      "id": "skills.copyPreview",
+      "method": "GET",
+      "path": "/api/v1/skills/{bundle}/copy-preview",
+      "scopes": [
+        "skills:read"
+      ],
+      "description": "Можно ли сделать копию, свободное имя и что перенесётся.",
+      "sdk_node": "skills.copyPreview",
+      "sdk_python": "skills.copy_preview",
+      "query": [
+        "install_scope",
+        "where"
+      ],
+      "delegation": false
+    },
+    {
+      "id": "skills.settings",
+      "method": "GET",
+      "path": "/api/v1/skills/{bundle}/settings",
+      "scopes": [
+        "skills:read"
+      ],
+      "description": "Группы настроек навыка без значений ключей.",
+      "sdk_node": "skills.settings",
+      "sdk_python": "skills.settings",
+      "query": [
+        "install_scope"
+      ],
+      "delegation": false
+    },
+    {
+      "id": "skills.copy",
+      "method": "POST",
+      "path": "/api/v1/skills/{bundle}/copy",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Сделать копию навыка.",
+      "sdk_node": "skills.copy",
+      "sdk_python": "skills.copy",
+      "query": [
+        "install_scope"
+      ],
+      "request_encoding": "json",
+      "delegation": false
+    },
+    {
+      "id": "skills.saveSourceFiles",
+      "method": "PUT",
+      "path": "/api/v1/skills/{bundle}/source/files",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Правка нескольких файлов — новая версия на проверку.",
+      "sdk_node": "skills.saveSourceFiles",
+      "sdk_python": "skills.save_source_files",
+      "request_encoding": "json",
+      "delegation": false
+    },
+    {
+      "id": "skills.rollback",
+      "method": "POST",
+      "path": "/api/v1/skills/{bundle}/versions/{version}/rollback",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Новая версия с содержимым выбранной своей версии.",
+      "sdk_node": "skills.rollback",
+      "sdk_python": "skills.rollback",
+      "request_encoding": "json",
+      "delegation": false
+    },
+    {
+      "id": "skills.updateFromSource",
+      "method": "POST",
+      "path": "/api/v1/skills/{bundle}/update-from-source",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Обновить копию из источника.",
+      "sdk_node": "skills.updateFromSource",
+      "sdk_python": "skills.update_from_source",
+      "request_encoding": "json",
+      "delegation": false
+    },
+    {
+      "id": "skills.setAutoUpdate",
+      "method": "PUT",
+      "path": "/api/v1/skills/{bundle}/auto-update",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Автообновление копии из источника.",
+      "sdk_node": "skills.setAutoUpdate",
+      "sdk_python": "skills.set_auto_update",
+      "request_encoding": "json",
+      "delegation": false
+    },
+    {
+      "id": "skills.updateInstall",
+      "method": "POST",
+      "path": "/api/v1/skills/{bundle}/install/update",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Перевести личную установку на текущую версию каталога.",
+      "sdk_node": "skills.updateInstall",
+      "sdk_python": "skills.update_install",
+      "delegation": false
+    },
+    {
+      "id": "skills.revertInstall",
+      "method": "POST",
+      "path": "/api/v1/skills/{bundle}/install/revert",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Вернуть личную установку на прежнюю версию; автообновление выключается.",
+      "sdk_node": "skills.revertInstall",
+      "sdk_python": "skills.revert_install",
+      "request_encoding": "json",
+      "delegation": false
+    },
+    {
+      "id": "skills.setInstallAutoUpdate",
+      "method": "PUT",
+      "path": "/api/v1/skills/{bundle}/install/auto-update",
+      "scopes": [
+        "skills:write"
+      ],
+      "description": "Автообновление личной установки из каталога.",
+      "sdk_node": "skills.setInstallAutoUpdate",
+      "sdk_python": "skills.set_install_auto_update",
+      "request_encoding": "json",
+      "delegation": false
     }
   ]
 }

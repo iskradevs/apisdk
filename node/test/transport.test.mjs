@@ -49,6 +49,7 @@ for (const [status, body, code, message] of [
       code: "insufficient_scope",
       detail: "denied",
       request_id: "body-id",
+      params: { required_scope: "skills:run" },
     },
     "insufficient_scope",
     "denied",

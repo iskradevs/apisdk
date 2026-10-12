@@ -3,7 +3,7 @@
 Пакеты `@iskradevs/apisdk` и `iskra-api-sdk` (импорт `iskra_sdk`) предоставляют
 клиенты API Искры с авторизацией по пользовательскому ключу `isk_`.
 Этот справочник и [общие фикстуры](../contracts/README.md) описывают снимок
-API ветки разработки на **14 сентября 2026 года**, выбранный для SDK `0.1.0`.
+API ветки разработки на **3 октября 2026 года**, выбранный для SDK `0.1.0`.
 Поддержка снимка SDK не гарантирует, что соответствующий backend уже
 установлен в конкретном production-контуре. Доступные маршруты зависят от
 версии и конфигурации установки; проверьте нужные операции на своём контуре.
@@ -47,6 +47,19 @@ run → GET/events/cancel → download/delete. Без него запись др
 | `runs.cancel` | `DELETE /api/v1/runs/{run_id}` | `chat:run` |
 | `runs.events` | `GET /api/v1/runs/{run_id}/events` | `chat:run` |
 | `skills.list` | `GET /api/v1/skills` | `skills:run` |
+| `skills.source` | `GET /api/v1/skills/{bundle}/source` | `skills:read` |
+| `skills.versions` | `GET /api/v1/skills/{bundle}/versions` | `skills:read` |
+| `skills.sourceDiff` | `GET /api/v1/skills/{bundle}/source-diff` | `skills:read` |
+| `skills.copyPreview` | `GET /api/v1/skills/{bundle}/copy-preview` | `skills:read` |
+| `skills.settings` | `GET /api/v1/skills/{bundle}/settings` | `skills:read` |
+| `skills.copy` | `POST /api/v1/skills/{bundle}/copy` | `skills:write` |
+| `skills.saveSourceFiles` | `PUT /api/v1/skills/{bundle}/source/files` | `skills:write` |
+| `skills.rollback` | `POST /api/v1/skills/{bundle}/versions/{version}/rollback` | `skills:write` |
+| `skills.updateFromSource` | `POST /api/v1/skills/{bundle}/update-from-source` | `skills:write` |
+| `skills.setAutoUpdate` | `PUT /api/v1/skills/{bundle}/auto-update` | `skills:write` |
+| `skills.updateInstall` | `POST /api/v1/skills/{bundle}/install/update` | `skills:write` |
+| `skills.revertInstall` | `POST /api/v1/skills/{bundle}/install/revert` | `skills:write` |
+| `skills.setInstallAutoUpdate` | `PUT /api/v1/skills/{bundle}/install/auto-update` | `skills:write` |
 | `specialists.list` | `GET /api/v1/specialists` | `chat:run` |
 | `execPlan.defaults` | `GET /api/v1/exec-plan/defaults` | `chat:run` |
 | `conversations.create` | `POST /api/v1/conversations` | `chat:run` |
@@ -68,6 +81,10 @@ run → GET/events/cancel → download/delete. Без него запись др
 | `apps.get` | `GET /api/v1/apps/{app_id}` | `apps:publish` |
 | `openai.models` | `GET /api/openai/v1/models` | `chat:run` |
 | `openai.chatCompletions` | `POST /api/openai/v1/chat/completions` | `chat:run` |
+
+`skills:read` и `skills:write` выдаются только явно. Маршруты навыков отклоняют
+`X-Iskra-Run-As`. Правка файлов уходит на проверку; откат и обновление из
+источника создают новую версию без проверки; удаления навыка по ключу нет.
 
 ## Ход и план исполнения
 
@@ -106,8 +123,9 @@ run → GET/events/cancel → download/delete. Без него запись др
 `mandatory`, `setup_state`. Для запуска проверьте `available: true` и
 `setup_state: ready`; другие состояния — `missing`, `invalid`, `unknown`.
 `requires_setup` указывает необходимость настройки, а не её готовность.
-В запросе используется `bundle`. Настройка и установка навыков выполняются
-в интерфейсе; bearer-маршрутов установки нет.
+В запросе используется `bundle`. Подключение навыка и ввод настроек выполняются
+в интерфейсе; по ключу `skills:write` доступны только обновление, возврат версии
+и автообновление уже подключённой личной установки.
 
 `specialists.list` возвращает `{specialists:[{id,title,description,icon}]}`.
 `execPlan.defaults` возвращает `{plan,pins,version,options}` до создания
@@ -285,29 +303,37 @@ OpenAI SSE отличается от runs: каждое `data` содержит 
 `activate` по умолчанию `true`; `false` публикует без запроса активации.
 Бандл должен соответствовать формату Apps конкретной версии сервера.
 
-Ответ содержит `id`, `slug`, `version`, `state`, `activated`,
-`approval_pending`, иногда `current_version`. Готовая публикация возвращает
-`201`; проверяемая — `202`, `state: probing`. Успешное сохранение версии
-не всегда означает смену активной версии.
+Ответ содержит `id`, `slug`, `version`, `state`, `activated` и иногда
+`current_version`. Готовая публикация возвращает `201`; проверяемая — `202`,
+`state: probing`. `state: ready_not_active` означает, что подготовка завершена,
+а запрошенная активация не выполнена. Успешное сохранение версии не всегда
+означает смену текущей версии.
 
-`409 approval_required` означает: версия **уже опубликована**, но публичная
-активация требует одобрения. Problem `params` содержит `version` и, если есть,
-`current_version`; app ID и `state` в эту ошибку не добавляются. Сохраните
-известный app ID, получите одобрение и выполните необходимое действие в
-интерфейсе. Повторная публикация той же неизменяемой версии не заменяет
-активацию.
+Владелец публикует приложение с `access: public` напрямую при живом праве
+внешней публикации. Scope `apps:publish` и это право проверяются отдельно;
+`private/org` подготовка от права внешней публикации не зависит. Явный запрет
+на новом публичном действии даёт 403. Если право отозвано во время подготовки
+публичного приложения, версия остаётся готовой, прежняя текущая версия
+сохраняется, а результат — `ready_not_active`. После возврата права владелец
+активирует готовую версию явно; повторная отправка того же immutable номера
+не заменяет активацию.
 
 `apps.get` требует query `version` и возвращает состояние ровно этой
 публикации своего приложения: `id`, `slug`, `title`, `access`, `status`,
-`current_version?`, `approved_version?`, `publication`.
-Последний объект содержит `version`, `state`, `activate_on_ready`, иногда
-`probe_error`, `outcome`. У GET `publication.state` принимает `pending`,
-`ready`, `purged`, `pruned`: это другой словарь, чем `state: probing` ответа
-POST. Отклонённая проверка запуска остаётся `pending` с непустым
-`probe_error`. Готовая или вытесненная версия (`ready`/`pruned`) сохраняет
-outcome `activated`, `not_requested` или `approval_pending`.
-Чтение не включает секреты, логи,
-экземпляры приложения или список других версий.
+`current_version?`, `publication`. Чтение статуса доступно владельцу также
+при выключенном праве внешней публикации. Объект `publication` содержит
+`version`, `state`, `activate_on_ready`, иногда `probe_error` и `outcome`.
+У GET `publication.state` принимает `pending`, `ready`, `purged`, `pruned`:
+это другой словарь, чем `state: probing` ответа POST. Отклонённая проверка
+запуска остаётся `pending` с непустым `probe_error`.
+
+Готовая или вытесненная версия (`ready`/`pruned`) сохраняет неизменяемый outcome
+`activated`, `not_requested` или `not_activated`. Он описывает конкретную
+попытку, поэтому последующая активация, возврат права и смена текущей версии
+его не меняют. `activate_on_ready: false` сам по себе не определяет наличие
+запрошенной активации, в частности без узла. У старых готовых строк outcome
+может отсутствовать. Чтение не включает секреты, логи, экземпляры приложения
+или список других версий.
 
 ## Ошибки, повторы и время
 

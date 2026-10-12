@@ -157,6 +157,99 @@ export interface Skill extends Extensible {
 export interface SkillsResponse extends Extensible {
   skills: Skill[];
 }
+export interface SkillScopeQuery {
+  install_scope?: "profile" | "org";
+}
+export interface SkillSourceFile extends Extensible {
+  path: string;
+  size: number;
+  kind: "text" | "image" | "binary";
+  role: "author" | "service" | "shared";
+}
+export interface SkillSourceTree extends Extensible {
+  version: string;
+  available: boolean;
+  files: SkillSourceFile[];
+}
+export interface SkillVersionsResponse extends Extensible {
+  versions: Extensible[];
+}
+export interface SkillDiffQuery {
+  from: string;
+  to: string;
+}
+export interface SkillSourceDiffFile extends Extensible {
+  path: string;
+  status: "added" | "removed" | "modified";
+  binary: boolean;
+  too_large: boolean;
+  diff: string;
+}
+export interface SkillSourceDiff extends Extensible {
+  from: string;
+  to: string;
+  files: SkillSourceDiffFile[];
+}
+export interface SkillCopyQuery extends SkillScopeQuery {
+  where?: "personal" | "org";
+}
+export interface SkillCopyWhere extends Extensible {
+  value: "personal" | "org";
+  blocker?: string;
+}
+export interface SkillCopyItem extends Extensible {
+  kind: "ok" | "no" | "info";
+  key: string;
+  params?: Record<string, unknown>;
+}
+export interface SkillCopyPreview extends Extensible {
+  copyable: boolean;
+  blocker?: string;
+  suggested_name: string;
+  title: string;
+  where: SkillCopyWhere[];
+  items: SkillCopyItem[];
+}
+export interface SkillCopyRequest {
+  title: string;
+  name: string;
+  where: "personal" | "org";
+}
+export interface SkillCopyCreated extends Extensible {
+  bundle: string;
+  version: string;
+  creating: boolean;
+}
+export interface SkillSourceFilesRequest {
+  base_version: string;
+  files: Array<{ path: string; content: string }>;
+}
+export interface SkillBaseVersionRequest {
+  base_version: string;
+}
+/** New skill version after a files edit, rollback or update from the source. */
+export interface SkillVersionCreated extends Extensible {
+  id: string;
+  bundle: string;
+  version: string;
+  state: string;
+}
+export interface SkillAutoUpdateRequest {
+  enabled: boolean;
+}
+export interface SkillAutoUpdateResponse extends Extensible {
+  enabled: boolean;
+}
+export interface SkillInstallGrant {
+  consent_slots?: string[];
+  writable_set_hash?: string;
+}
+export interface SkillInstallRevertRequest extends SkillInstallGrant {
+  version: string;
+}
+export interface SkillInstallResponse extends Extensible {
+  ok: boolean;
+}
 export interface Specialist extends Extensible {
   id: string;
   title: string;
@@ -412,17 +505,16 @@ export interface AppPublishResponse extends Extensible {
   id: string;
   slug: string;
   version: string;
-  state: string;
+  state: "ready" | "ready_not_active" | "probing";
   current_version?: string;
   activated: boolean;
-  approval_pending: boolean;
 }
 export interface AppPublication extends Extensible {
   version: string;
-  state: string;
+  state: "pending" | "ready" | "purged" | "pruned";
   probe_error?: string;
   activate_on_ready: boolean;
-  outcome?: string;
+  outcome?: "activated" | "not_requested" | "not_activated";
 }
 export interface AppPublicationResponse extends Extensible {
   id: string;
@@ -431,7 +523,6 @@ export interface AppPublicationResponse extends Extensible {
   access: string;
   status: string;
   current_version?: string;
-  approved_version?: string;
   publication: AppPublication;
 }
 export interface OpenAIToolCall extends Extensible {

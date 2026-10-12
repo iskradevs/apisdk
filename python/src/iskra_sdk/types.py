@@ -210,6 +210,113 @@ class SkillsResponse(TypedDict):
     skills: list[Skill]
 
 
+class SkillSourceFile(TypedDict):
+    path: str
+    size: int
+    kind: Literal["text", "image", "binary"]
+    role: Literal["author", "service", "shared"]
+
+
+class SkillSourceTree(TypedDict):
+    version: str
+    available: bool
+    files: list[SkillSourceFile]
+
+
+class SkillVersionsResponse(TypedDict):
+    versions: list[JSONObject]
+
+
+class SkillSourceDiffFile(TypedDict):
+    path: str
+    status: Literal["added", "removed", "modified"]
+    binary: bool
+    too_large: bool
+    diff: str
+
+
+# "from" is a Python keyword, so this TypedDict uses the functional syntax.
+SkillSourceDiff = TypedDict(
+    "SkillSourceDiff", {"from": str, "to": str, "files": list[SkillSourceDiffFile]}
+)
+
+
+class SkillCopyWhere(TypedDict):
+    value: Literal["personal", "org"]
+    blocker: NotRequired[str]
+
+
+class SkillCopyItem(TypedDict):
+    kind: Literal["ok", "no", "info"]
+    key: str
+    params: NotRequired[JSONObject]
+
+
+class SkillCopyPreview(TypedDict):
+    copyable: bool
+    blocker: NotRequired[str]
+    suggested_name: str
+    title: str
+    where: list[SkillCopyWhere]
+    items: list[SkillCopyItem]
+
+
+class SkillCopyRequest(TypedDict):
+    title: str
+    name: str
+    where: Literal["personal", "org"]
+
+
+class SkillCopyCreated(TypedDict):
+    bundle: str
+    version: str
+    creating: bool
+
+
+class SkillSourceFileEdit(TypedDict):
+    path: str
+    content: str
+
+
+class SkillSourceFilesRequest(TypedDict):
+    base_version: str
+    files: list[SkillSourceFileEdit]
+
+
+class SkillBaseVersionRequest(TypedDict):
+    base_version: str
+
+
+class SkillVersionCreated(TypedDict):
+    """New skill version after a files edit, rollback or update from the source."""
+
+    id: str
+    bundle: str
+    version: str
+    state: str
+
+
+class SkillAutoUpdateRequest(TypedDict):
+    enabled: bool
+
+
+class SkillAutoUpdateResponse(TypedDict):
+    enabled: bool
+
+
+class SkillInstallGrant(TypedDict, total=False):
+    consent_slots: list[str]
+    writable_set_hash: str
+
+
+class SkillInstallRevertRequest(SkillInstallGrant):
+    version: Required[str]
+
+
+class SkillInstallResponse(TypedDict):
+    ok: bool
+
+
 class Specialist(TypedDict):
     id: str
     title: str
@@ -527,25 +634,23 @@ class AppPublished(TypedDict):
     id: str
     slug: str
     version: str
-    state: str
+    state: Literal["ready", "ready_not_active", "probing"]
     current_version: NotRequired[str]
     activated: bool
-    approval_pending: bool
 
 
 class AppPublication(TypedDict):
     version: str
-    state: str
+    state: Literal["pending", "ready", "purged", "pruned"]
     activate_on_ready: bool
     probe_error: NotRequired[str]
-    outcome: NotRequired[str]
+    outcome: NotRequired[Literal["activated", "not_requested", "not_activated"]]
 
 
-class AppStatus(TypedDict, total=False):
-    id: Required[str]
+class AppStatus(TypedDict):
+    id: str
     slug: str
-    current_version: str
-    approved_version: str
+    current_version: NotRequired[str]
     title: str
     access: str
     status: str
