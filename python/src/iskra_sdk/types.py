@@ -63,6 +63,14 @@ class ResponseFormat(TypedDict):
     json_schema: JSONObject
 
 
+class Channel(TypedDict):
+    """Messenger the turn came from; display only, shown to the key owner."""
+
+    provider: Literal["telegram", "max"]
+    chat_kind: Literal["private", "group"]
+    chat_title: NotRequired[str]
+
+
 class _TurnRequest(TypedDict, total=False):
     message: Required[str]
     conversation_id: str
@@ -72,6 +80,8 @@ class _TurnRequest(TypedDict, total=False):
     include_reasoning: bool
     iskra_exec: IskraExec | None
     response_format: ResponseFormat | None
+    channel: Channel
+    display_text: str
 
 
 class ChatRequest(_TurnRequest, total=False):
@@ -134,6 +144,16 @@ class RunCreated(TypedDict):
     conversation_id: str
     status: RunStatus
     expires_at: str
+
+
+class RunInputRequest(TypedDict):
+    input_id: str
+    message: str
+    file_version_ids: NotRequired[list[str]]
+
+
+class RunInputReceipt(TypedDict):
+    input_id: str
 
 
 class RunError(TypedDict):
@@ -406,6 +426,7 @@ class ExecPins(TypedDict):
 
 class ComplexityLevel(TypedDict):
     level: str
+    available: bool
     coeff: float
     coeff_known: bool
     vision_ok: bool
@@ -499,7 +520,7 @@ class MemoryBrowseQuery(TypedDict, total=False):
     directory_id: str
     folder_id: str
     q: str
-    sort: Literal["name", "created_at"]
+    sort: Literal["name", "created_at", "size"]
     direction: Literal["asc", "desc"]
     cursor: str
     limit: int
@@ -628,6 +649,12 @@ class MemoryVersion(TypedDict):
 class MemoryUpload(TypedDict):
     file: MemoryFile
     version: MemoryVersion
+
+
+class MemoryContentWrite(TypedDict):
+    path: str
+    version_id: str
+    checksum: str
 
 
 class AppPublished(TypedDict):

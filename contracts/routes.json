@@ -138,6 +138,38 @@
       "request_encoding": "json"
     },
     {
+      "id": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/{run_id}/inputs",
+      "scopes": [
+        "chat:run"
+      ],
+      "description": "Добавить уточнение к асинхронному прогону. Повтор того же input_id с тем же телом возвращает сохранённую квитанцию.",
+      "sdk_node": "runs.appendInput",
+      "sdk_python": "runs.append_input",
+      "conditional_scopes": [
+        {
+          "scopes": [
+            "files:write"
+          ],
+          "when": "Запрос содержит версии из собственной папки разговора, загруженные до запуска прогона и ещё не прикреплённые к сообщению."
+        },
+        {
+          "scopes": [
+            "memory:read"
+          ],
+          "when": "Прогон требует чтения постоянной Памяти."
+        },
+        {
+          "scopes": [
+            "memory:write"
+          ],
+          "when": "Новое уточнение к прогону в разговоре с подключённой рабочей папкой Памяти. Профилю также нужно текущее право записи в эту папку."
+        }
+      ],
+      "request_encoding": "json"
+    },
+    {
       "id": "runs.get",
       "method": "GET",
       "path": "/api/v1/runs/{run_id}",
@@ -448,6 +480,22 @@
         "asset"
       ],
       "response_encoding": "bytes"
+    },
+    {
+      "id": "memory.writeContent",
+      "method": "PUT",
+      "path": "/api/v1/memory/resources/files/{file_id}/content",
+      "scopes": [
+        "memory:read",
+        "memory:write"
+      ],
+      "description": "Записать новую версию существующего редактируемого текстового файла по file ID и directory_id с обязательным If-Match.",
+      "sdk_node": "memory.writeContent",
+      "sdk_python": "memory.write_content",
+      "query": [
+        "directory_id"
+      ],
+      "request_encoding": "text"
     },
     {
       "id": "apps.create",

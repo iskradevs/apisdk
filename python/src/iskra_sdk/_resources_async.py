@@ -22,6 +22,7 @@ from .types import (
     MemoryBrowsePage,
     MemoryBrowseQuery,
     MemoryCollections,
+    MemoryContentWrite,
     MemoryFolder,
     MemoryMembers,
     MemoryReferenceInput,
@@ -35,6 +36,8 @@ from .types import (
     RequestOptions,
     RunCancelled,
     RunCreated,
+    RunInputReceipt,
+    RunInputRequest,
     RunRequest,
     RunSnapshot,
     RunSSEEvent,
@@ -520,6 +523,39 @@ class AsyncMemory:
             },
         )
 
+    async def write_content(
+        self,
+        file_id: str,
+        *,
+        directory_id: str,
+        if_match: str,
+        content: str,
+        content_type: str = "text/plain; charset=utf-8",
+        options: RequestOptions | None = None,
+    ) -> MemoryContentWrite:
+        if not if_match or not if_match.strip() or "\r" in if_match or "\n" in if_match:
+            raise ValueError("if_match must be a nonempty single-line checksum or ETag")
+        if not isinstance(content, str):
+            raise TypeError("content must be a string")
+        if (
+            not content_type
+            or not content_type.strip()
+            or "\r" in content_type
+            or "\n" in content_type
+        ):
+            raise ValueError("content_type must be a nonempty single-line media type")
+        return cast(
+            MemoryContentWrite,
+            await self._transport.request(
+                "PUT",
+                f"/api/v1/memory/resources/files/{segment(file_id)}/content",
+                options,
+                query={"directory_id": directory_id},
+                content=content.encode("utf-8"),
+                extra_headers={"If-Match": if_match, "Content-Type": content_type},
+            ),
+        )
+
 
 class AsyncApps:
     def __init__(self, transport: AsyncTransport) -> None:
@@ -632,6 +668,16 @@ class AsyncRuns:
                 raise ValueError("Async runs accept only uploaded file IDs")
         return cast(
             RunCreated, await self._transport.request("POST", "/api/v1/runs", options, body=request)
+        )
+
+    async def append_input(
+        self, run_id: str, request: RunInputRequest, *, options: RequestOptions | None = None
+    ) -> RunInputReceipt:
+        return cast(
+            RunInputReceipt,
+            await self._transport.request(
+                "POST", f"/api/v1/runs/{segment(run_id)}/inputs", options, body=request
+            ),
         )
 
     async def get(

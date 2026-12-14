@@ -1,10 +1,17 @@
 # @iskradevs/apisdk
 
-TypeScript/JavaScript SDK для Headless API Искры. Node.js 22 и 24,
-ESM и CommonJS, строгие типы TypeScript. Версия SDK: **0.1.0**.
+TypeScript/JavaScript SDK для Headless API Искры. Версия SDK **0.2.0**.
+Поддерживаются Node.js 24.x и ветка 26.x начиная с 26.15.0.
+Пакет работает с ESM и CommonJS и включает строгие типы TypeScript.
+
+Если ваш сервис работает на Node.js 22, перед обновлением SDK перейдите
+на одну из поддерживаемых версий Node.js.
+
+Соберите пакет командой `npm pack` по [инструкции для SDK](../README.md#установка-из-этого-репозитория).
+В каталоге своего сервиса установите полученный архив.
 
 ```bash
-npm install @iskradevs/apisdk
+npm install /absolute/path/to/apisdk/node/iskradevs-apisdk-0.2.0.tgz
 ```
 
 ```ts
@@ -47,7 +54,9 @@ await iskra.chat.create(
 **Автоматических повторов нет**, включая POST с `Idempotency-Key`.
 Для native chat/OpenAI agent этот ключ дедуплицирует создание разговора,
 но повторный запрос может выполнить ещё один платный ход. Async runs
-имеет отдельный серверный контракт повторного получения `run_id`.
+с тем же ключом и тем же телом возвращает прежний `run_id`, а другое тело с
+этим ключом получает `409 idempotency_conflict` без запуска: задавайте ключ
+на каждую операцию.
 
 `runAs` передаёт `X-Iskra-Run-As`. Для одного процесса загрузки и исполнения
 удобно создать отдельный клиент с фиксированным `runAs`: тот же профиль нужен

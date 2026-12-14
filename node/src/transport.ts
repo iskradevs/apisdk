@@ -79,6 +79,15 @@ interface OpenResponse {
   lifetime: RequestLifetime;
 }
 
+class RawTextBody {
+  readonly content: string;
+  readonly contentType: string;
+  constructor(content: string, contentType: string) {
+    this.content = content;
+    this.contentType = contentType;
+  }
+}
+
 export class Transport {
   readonly #key: string;
   readonly #base: string;
@@ -141,6 +150,7 @@ export class Transport {
     query: Query | undefined,
     options: EventsOptions = {},
     accept = "application/json",
+    extraHeaders?: Record<string, string>,
   ): Promise<OpenResponse> {
     const url = new URL(this.#base + path);
     if (query)
@@ -156,8 +166,17 @@ export class Transport {
     if (options.idempotencyKey !== undefined)
       headers.set("Idempotency-Key", options.idempotencyKey);
     if (options.lastEventID !== undefined) headers.set("Last-Event-ID", options.lastEventID);
+    if (extraHeaders) {
+      for (const [key, value] of Object.entries(extraHeaders)) {
+        if (typeof value !== "string" || /[\r\n]/.test(value))
+          throw new TypeError(`${key} header must be a single-line string`);
+        headers.set(key, value);
+      }
+    }
     const multipart = body instanceof FormData;
-    if (body !== undefined && !multipart) headers.set("Content-Type", "application/json");
+    const rawText = body instanceof RawTextBody;
+    if (rawText) headers.set("Content-Type", body.contentType);
+    else if (body !== undefined && !multipart) headers.set("Content-Type", "application/json");
     const lifetime = new RequestLifetime(options.timeoutMs ?? this.timeoutMs, options.signal);
     let response: Response | undefined;
     try {
@@ -167,7 +186,9 @@ export class Transport {
         headers,
         redirect: "manual",
         signal: lifetime.signal,
-        ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
+        ...(body === undefined
+          ? {}
+          : { body: multipart ? body : rawText ? body.content : JSON.stringify(body) }),
       });
       void pending.then(
         (value) => {
@@ -212,7 +233,30 @@ export class Transport {
     query?: Query,
     options?: RequestOptions,
   ): Promise<T> {
-    const { response, lifetime } = await this.open(method, path, body, query, options);
+    return this.#jsonResponse<T>(await this.open(method, path, body, query, options));
+  }
+  async textJson<T>(
+    method: string,
+    path: string,
+    content: string,
+    contentType: string,
+    query?: Query,
+    extraHeaders?: Record<string, string>,
+    options?: RequestOptions,
+  ): Promise<T> {
+    return this.#jsonResponse<T>(
+      await this.open(
+        method,
+        path,
+        new RawTextBody(content, contentType),
+        query,
+        options,
+        "application/json",
+        extraHeaders,
+      ),
+    );
+  }
+  async #jsonResponse<T>({ response, lifetime }: OpenResponse): Promise<T> {
     try {
       if (response.status === 204) return undefined as T;
       try {

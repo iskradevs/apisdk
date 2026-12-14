@@ -10,7 +10,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from iskra_sdk import APIError, AsyncIskra, Iskra, RequestOptions, UploadFile
+from iskra_sdk import (
+    APIError,
+    AsyncIskra,
+    Iskra,
+    OpenAIChunk,
+    OpenAIDone,
+    RequestOptions,
+    UploadFile,
+)
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
 CASES = json.loads((CONTRACTS / "fixtures.json").read_text())["cases"]
@@ -45,6 +53,8 @@ def invoke(client, case):
         args = [parts[4]]
     elif operation.startswith("runs."):
         args = [parts[4]]
+        if operation == "runs.appendInput":
+            args.append(request)
         if "after" in query:
             kwargs["after"] = int(query["after"])
     elif operation == "files.download":
@@ -70,6 +80,13 @@ def invoke(client, case):
         kwargs["directory_id"] = query["directory_id"]
         if "download" in query:
             kwargs["download"] = query["download"] == "1"
+    elif operation == "memory.writeContent":
+        args = [parts[6]]
+        kwargs["directory_id"] = query["directory_id"]
+        kwargs["if_match"] = headers["If-Match"]
+        kwargs["content"] = request
+        if "Content-Type" in headers:
+            kwargs["content_type"] = headers["Content-Type"]
     elif operation == "apps.get":
         args = [parts[4]]
         kwargs.update(query)
@@ -139,6 +156,8 @@ def respond(case, seen, request):
             if p.get_filename()
         ]
         assert actual_files == body["multipart"]["files"]
+    elif isinstance(body, str):
+        assert request.content == body.encode("utf-8")
     elif body is not None:
         expected = dict(body)
         if case["operation"] == "openai.chatCompletions":
@@ -152,7 +171,20 @@ def respond(case, seen, request):
 
 
 def assert_result(case, result):
-    if isinstance(case["response"].get("body"), (dict, list)):
+    expected = case.get("expect", {})
+    if "event_ids" in expected:
+        assert [event.id for event in result] == expected["event_ids"]
+    elif case["operation"] == "openai.chatCompletions" and case.get("request", {}).get("stream"):
+        assert isinstance(result[-1], OpenAIDone)
+        assert all(isinstance(chunk, OpenAIChunk) for chunk in result[:-1])
+        chunks = [chunk.data for chunk in result[:-1]]
+        if "chunks" in expected:
+            assert chunks == expected["chunks"]
+        else:
+            assert any(
+                chunk.get("error", {}).get("code") == expected["error_code"] for chunk in chunks
+            )
+    elif isinstance(case["response"].get("body"), (dict, list)):
         assert result == case["response"]["body"]
     elif case["operation"] in {"files.download", "memory.download"}:
         assert result.decode() == case["response"]["body"]
@@ -177,7 +209,10 @@ def test_shared_sync(case):
             if case["response"]["status"] >= 400:
                 with pytest.raises(APIError) as exc:
                     invoke(client, case)
+                assert exc.value.status_code == case["response"]["status"]
                 assert exc.value.body == case["response"]["body"]
+                if retry_after := case["response"].get("headers", {}).get("Retry-After"):
+                    assert exc.value.retry_after == retry_after
             else:
                 result = invoke(client, case)
                 if hasattr(result, "__enter__"):
@@ -211,7 +246,10 @@ async def test_shared_async(case):
             if case["response"]["status"] >= 400:
                 with pytest.raises(APIError) as exc:
                     await call()
+                assert exc.value.status_code == case["response"]["status"]
                 assert exc.value.body == case["response"]["body"]
+                if retry_after := case["response"].get("headers", {}).get("Retry-After"):
+                    assert exc.value.retry_after == retry_after
             else:
                 result = await call()
                 if hasattr(result, "__aenter__"):

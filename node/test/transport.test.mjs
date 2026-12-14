@@ -36,7 +36,12 @@ test("real HTTP sends auth, runAs, idempotency and actual multipart boundary", a
   const boundary = received[1].headers["content-type"].split("boundary=")[1];
   assert.ok(boundary);
   assert.ok(received[1].body.includes("--" + boundary));
-  assert.ok(received[1].body.includes('name="file"; filename="x.txt"'));
+  const form = await new Response(received[1].body, {
+    headers: { "content-type": received[1].headers["content-type"] },
+  }).formData();
+  const file = form.get("file");
+  assert.equal(file.name, "x.txt");
+  assert.equal(await file.text(), "payload");
   assert.equal(received[1].headers["x-iskra-run-as"], "profile1");
 });
 

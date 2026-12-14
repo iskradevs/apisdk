@@ -597,6 +597,159 @@
       }
     },
     {
+      "id": "runs.appendInputWithFile",
+      "operation": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/22222222-2222-4222-8222-222222222222/inputs",
+      "request": {
+        "input_id": "33333333-3333-4333-8333-333333333333",
+        "message": "Добавь результаты за второй период.",
+        "file_version_ids": [
+          "44444444-4444-4444-8444-444444444444"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "input_id": "33333333-3333-4333-8333-333333333333"
+        }
+      }
+    },
+    {
+      "id": "runs.appendInputDelegatedText",
+      "operation": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/22222222-2222-4222-8222-222222222222/inputs",
+      "request": {
+        "input_id": "55555555-5555-4555-8555-555555555555",
+        "message": "Добавь результаты за второй период."
+      },
+      "request_headers": {
+        "X-Iskra-Run-As": "11111111-1111-4111-8111-111111111111"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "input_id": "55555555-5555-4555-8555-555555555555"
+        }
+      }
+    },
+    {
+      "id": "runs.appendInputNotReady",
+      "operation": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/22222222-2222-4222-8222-222222222222/inputs",
+      "request": {
+        "input_id": "33333333-3333-4333-8333-333333333333",
+        "message": "Добавь результаты за второй период."
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/problem+json",
+          "Retry-After": "1"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "run_input_not_ready",
+          "status": 409,
+          "detail": "",
+          "instance": "urn:request:fixture-request",
+          "code": "run_input_not_ready",
+          "action": "retry_later",
+          "request_id": "fixture-request",
+          "params": {}
+        }
+      }
+    },
+    {
+      "id": "runs.appendInputConflict",
+      "operation": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/22222222-2222-4222-8222-222222222222/inputs",
+      "request": {
+        "input_id": "33333333-3333-4333-8333-333333333333",
+        "message": "Добавь результаты за третий период."
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "run_input_conflict",
+          "status": 409,
+          "detail": "",
+          "instance": "urn:request:fixture-request",
+          "code": "run_input_conflict",
+          "action": "fix_input",
+          "request_id": "fixture-request",
+          "params": {}
+        }
+      }
+    },
+    {
+      "id": "runs.appendInputClosed",
+      "operation": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/22222222-2222-4222-8222-222222222222/inputs",
+      "request": {
+        "input_id": "55555555-5555-4555-8555-555555555555",
+        "message": "Добавь результаты за второй период."
+      },
+      "response": {
+        "status": 410,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "run_input_closed",
+          "status": 410,
+          "detail": "",
+          "instance": "urn:request:fixture-request",
+          "code": "run_input_closed",
+          "action": "none",
+          "request_id": "fixture-request",
+          "params": {}
+        }
+      }
+    },
+    {
+      "id": "runs.appendInputNotFound",
+      "operation": "runs.appendInput",
+      "method": "POST",
+      "path": "/api/v1/runs/22222222-2222-4222-8222-222222222222/inputs",
+      "request": {
+        "input_id": "33333333-3333-4333-8333-333333333333",
+        "message": "Добавь результаты за второй период."
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "not_found",
+          "status": 404,
+          "detail": "",
+          "instance": "urn:request:fixture-request",
+          "code": "not_found",
+          "action": "none",
+          "request_id": "fixture-request",
+          "params": {}
+        }
+      }
+    },
+    {
       "id": "runs.cancelled",
       "operation": "runs.cancel",
       "method": "DELETE",
@@ -890,21 +1043,24 @@
                 "coeff": 0,
                 "coeff_known": false,
                 "vision_ok": true,
-                "auto": true
+                "auto": true,
+                "available": true
               },
               {
                 "level": "normal",
                 "coeff": 0,
                 "coeff_known": false,
                 "vision_ok": true,
-                "auto": true
+                "auto": true,
+                "available": true
               },
               {
                 "level": "hard",
                 "coeff": 0,
                 "coeff_known": false,
                 "vision_ok": true,
-                "auto": false
+                "auto": false,
+                "available": true
               }
             ],
             "router_enabled": true,
@@ -1531,6 +1687,61 @@
           "X-Content-Type-Options": "nosniff"
         },
         "body": "Hello\n"
+      }
+    },
+    {
+      "id": "memory.contentWritten",
+      "operation": "memory.writeContent",
+      "method": "PUT",
+      "path": "/api/v1/memory/resources/files/44444444-4444-4444-8444-444444444444/content",
+      "query": {
+        "directory_id": "33333333-3333-4333-8333-333333333333"
+      },
+      "request_headers": {
+        "If-Match": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+        "Content-Type": "text/markdown; charset=utf-8"
+      },
+      "request": "# Карточка проекта\nСтатус: обновлено\n",
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "path": "Карточка проекта.md",
+          "version_id": "66666666-6666-4666-8666-666666666666",
+          "checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      }
+    },
+    {
+      "id": "memory.contentConflict",
+      "operation": "memory.writeContent",
+      "method": "PUT",
+      "path": "/api/v1/memory/resources/files/44444444-4444-4444-8444-444444444444/content",
+      "query": {
+        "directory_id": "33333333-3333-4333-8333-333333333333"
+      },
+      "request_headers": {
+        "If-Match": "\"stale-checksum\"",
+        "Content-Type": "text/plain; charset=utf-8"
+      },
+      "request": "Устаревшая правка\n",
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "body": {
+          "type": "about:blank",
+          "title": "memory_mutation_conflict",
+          "status": 409,
+          "detail": "Файл уже был изменён",
+          "code": "memory_mutation_conflict",
+          "action": "fix_input",
+          "request_id": "req_conflict_1",
+          "params": {}
+        }
       }
     },
     {

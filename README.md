@@ -10,12 +10,12 @@ SDK для интеграций с API Искры: Node.js/TypeScript и Python 
 `ISKRA_API_URL` и viewer JWT имеют отдельные права и ограничения. Доступность
 чатового навыка по API-ключу сама по себе не означает его доступность в Apps.
 
-| Пакет | Среда | Руководство |
+| Пакет и версия | Среда | Руководство |
 |---|---|---|
-| `@iskradevs/apisdk` | Node.js 22/24, TypeScript, ESM/CommonJS | [Node.js](node/README.md) |
-| `iskra-api-sdk` / `iskra_sdk` | Python 3.11+, sync/async | [Python](python/README.md) |
+| `@iskradevs/apisdk` 0.2.0 | Node.js 24.x или 26.x начиная с 26.15.0, TypeScript, ESM/CommonJS | [Node.js](node/README.md) |
+| `iskra-api-sdk` / `iskra_sdk` 0.1.0 | Python 3.11+, sync/async | [Python](python/README.md) |
 
-Первая версия — `0.1.0`. Установка из этого репозитория:
+## Установка из этого репозитория
 
 ```bash
 git clone https://github.com/iskradevs/apisdk.git
@@ -23,7 +23,7 @@ cd apisdk/node
 npm ci
 npm pack
 # В каталоге своего Node.js приложения:
-# npm install /absolute/path/to/apisdk/node/iskradevs-apisdk-0.1.0.tgz
+# npm install /absolute/path/to/apisdk/node/iskradevs-apisdk-0.2.0.tgz
 ```
 
 Python устанавливается из подкаталога:

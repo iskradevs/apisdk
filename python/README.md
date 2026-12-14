@@ -30,9 +30,11 @@ or with `RequestOptions(timeout_seconds=...)`. The SDK performs **zero automatic
 retries**, including on connection errors, 429/503, and SSE disconnects.
 
 ```python
+import uuid
+
 from iskra_sdk import RequestOptions
 
-options = RequestOptions(idempotency_key="job-2026-09-14", run_as="profile-id")
+options = RequestOptions(idempotency_key=str(uuid.uuid4()), run_as="profile-id")
 ```
 
 A client-level `run_as="profile-id"` applies consistently to upload, create,
@@ -40,9 +42,11 @@ poll, events, cancel and download. Per-call `RequestOptions.run_as` overrides
 it; `None` inherits the client value. Keep the same delegation context for
 an entire workflow. Apps publication rejects `run_as` locally; use a client
 without delegation for Apps. `Idempotency-Key` on native chat deduplicates
-conversation creation and **does not guarantee replay of the turn**. Creating
-an async run with the same key returns its previous `run_id`; the SDK never
-resubmits it automatically.
+conversation creation and **does not guarantee replay of the turn**. Use one
+key per operation. Creating an async run with the same key and the same body
+returns its previous `run_id`; a different body with that key gets
+`409 idempotency_conflict` and is not started. The SDK never resubmits it
+automatically.
 
 Both clients own the HTTPX client they create. `with Iskra(...)` closes it;
 `async with AsyncIskra(...)` awaits closure. You can also call `close()` or

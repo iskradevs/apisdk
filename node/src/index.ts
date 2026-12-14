@@ -70,6 +70,13 @@ export class Runs {
       throw new TypeError("Async runs accept uploaded file IDs; upload files first");
     return this.#transport.json("POST", `${v1}/runs`, request, undefined, options);
   }
+  appendInput(
+    runID: string,
+    request: T.RunInputRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.RunInputReceipt> {
+    return this.#transport.json("POST", `${runPath(runID)}/inputs`, request, undefined, options);
+  }
   get<Result = unknown>(
     runID: string,
     query?: T.RunQuery,
@@ -484,6 +491,31 @@ export class Memory {
     return this.#transport.download(
       `${v1}/memory/resources/files/${segment(fileID)}/content`,
       query,
+      options,
+    );
+  }
+  writeContent(
+    fileID: string,
+    request: T.MemoryWriteContentRequest,
+    options?: T.RequestOptions,
+  ): Promise<T.MemoryWriteContentResponse> {
+    if (
+      typeof request.ifMatch !== "string" ||
+      !request.ifMatch.trim() ||
+      /[\r\n]/.test(request.ifMatch)
+    )
+      throw new TypeError("ifMatch must be a nonempty single-line checksum or ETag");
+    if (typeof request.content !== "string") throw new TypeError("content must be a string");
+    const contentType = request.contentType ?? "text/plain; charset=utf-8";
+    if (typeof contentType !== "string" || !contentType.trim() || /[\r\n]/.test(contentType))
+      throw new TypeError("contentType must be a nonempty single-line media type");
+    return this.#transport.textJson(
+      "PUT",
+      `${v1}/memory/resources/files/${segment(fileID)}/content`,
+      request.content,
+      contentType,
+      { directory_id: request.directory_id },
+      { "If-Match": request.ifMatch },
       options,
     );
   }

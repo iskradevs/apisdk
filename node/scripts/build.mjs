@@ -14,7 +14,7 @@ execFileSync(
     "--module",
     "commonjs",
     "--moduleResolution",
-    "node",
+    "bundler",
     "--outDir",
     "dist/cjs",
   ],

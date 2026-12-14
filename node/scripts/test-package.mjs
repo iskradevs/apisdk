@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,16 +7,20 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const temporary = mkdtempSync(join(tmpdir(), "iskra-apisdk-package-"));
 try {
-  const packed = JSON.parse(
-    execFileSync("npm", ["pack", "--json", "--pack-destination", temporary], {
-      cwd: root,
-      encoding: "utf8",
-    }),
+  const packages = Object.values(
+    JSON.parse(
+      execFileSync("npm", ["pack", "--json", "--pack-destination", temporary], {
+        cwd: root,
+        encoding: "utf8",
+      }),
+    ),
   );
-  const artifact = join(temporary, packed[0].filename);
-  assert.ok(packed[0].files.some((file) => file.path === "LICENSE"));
+  assert.equal(packages.length, 1, "npm pack must return exactly one package");
+  const [packed] = packages;
+  const artifact = join(temporary, packed.filename);
+  assert.ok(packed.files.some((file) => file.path === "LICENSE"));
   assert.ok(
-    packed[0].files.every(
+    packed.files.every(
       (file) =>
         !file.path.includes("node_modules") &&
         !file.path.startsWith("src/") &&
@@ -28,25 +32,33 @@ try {
     cwd: temporary,
     stdio: "inherit",
   });
-  const smoke = `
-const assert = require('node:assert/strict');
-const { Iskra, APIError } = require('@iskradevs/apisdk');
+  const smoke = String.raw`
 assert.equal(typeof APIError, 'function');
-const client = new Iskra({ apiKey: 'test', baseUrl: 'https://host.invalid', fetch: async () => Response.json({ skills: [] }) });
-client.skills.list().then(result => assert.deepEqual(result, { skills: [] }));
+const client = new Iskra({
+  apiKey: 'test',
+  baseUrl: 'https://host.invalid',
+  fetch: async (url) => String(url).endsWith('/events')
+    ? new Response('event: completed\ndata: {"ok":true}\n\n', { headers: { 'Content-Type': 'text/event-stream' } })
+    : Response.json({ skills: [] }),
+});
+async function check() {
+  assert.deepEqual(await client.skills.list(), { skills: [] });
+  const events = await Array.fromAsync(client.runs.events('run'));
+  assert.deepEqual(events, [{ kind: 'completed', data: { ok: true } }]);
+}
+check().catch(error => { console.error(error); process.exitCode = 1; });
 `;
-  writeFileSync(join(temporary, "smoke.cjs"), smoke);
+  writeFileSync(
+    join(temporary, "smoke.cjs"),
+    `const assert = require('node:assert/strict');
+const { Iskra, APIError } = require('@iskradevs/apisdk');
+${smoke}`,
+  );
   writeFileSync(
     join(temporary, "smoke.mjs"),
-    smoke
-      .replace(
-        "const assert = require('node:assert/strict');",
-        "import assert from 'node:assert/strict';",
-      )
-      .replace(
-        "const { Iskra, APIError } = require('@iskradevs/apisdk');",
-        "import { Iskra, APIError } from '@iskradevs/apisdk';",
-      ),
+    `import assert from 'node:assert/strict';
+import { Iskra, APIError } from '@iskradevs/apisdk';
+${smoke}`,
   );
   for (const file of ["smoke.cjs", "smoke.mjs"])
     execFileSync(process.execPath, [file], { cwd: temporary, stdio: "inherit" });
@@ -64,6 +76,10 @@ client.openai.chatCompletions({ model: 'iskra-llm', messages: [{ role: 'assistan
 const stream = client.openai.chatCompletions({ model: 'iskra', messages: [], stream: true });
 stream.next().then(event => { const data: unknown = event.value; });
 
+type MustBeFalse<T extends false> = T;
+type InlineUpload = { message: string; files: { name: string; mime: string; content_base64: string }[] };
+type RejectInlineUpload = MustBeFalse<InlineUpload extends Parameters<typeof client.runs.create>[0] ? true : false>;
+type RequireBaseURL = MustBeFalse<{ apiKey: string } extends ConstructorParameters<typeof Iskra>[0] ? true : false>;
 `;
   for (const extension of ["mts", "cts"])
     writeFileSync(join(temporary, "types." + extension), typeSmoke);
@@ -85,38 +101,10 @@ stream.next().then(event => { const data: unknown = event.value; });
     ],
     { cwd: temporary, stdio: "inherit" },
   );
-  writeFileSync(
-    join(temporary, "invalid.mts"),
-    `
-import { Iskra } from '@iskradevs/apisdk';
-const client = new Iskra({ apiKey: 'test', baseUrl: 'https://host.invalid' });
-client.runs.create({ message: 'go', files: [{ name: 'x', mime: 'text/plain', content_base64: 'eA==' }] });
-new Iskra({ apiKey: 'test' });
-`,
-  );
-  const rejected = spawnSync(
-    process.execPath,
-    [
-      tsc,
-      "--noEmit",
-      "--strict",
-      "--module",
-      "NodeNext",
-      "--moduleResolution",
-      "NodeNext",
-      "--target",
-      "ES2022",
-      "invalid.mts",
-    ],
-    { cwd: temporary, encoding: "utf8" },
-  );
-  assert.equal(rejected.status, 2);
-  assert.match(rejected.stdout, /TS2322/);
-  assert.match(rejected.stdout, /TS2345/);
   const manifest = JSON.parse(
     readFileSync(join(temporary, "node_modules/@iskradevs/apisdk/package.json"), "utf8"),
   );
-  assert.equal(manifest.version, "0.1.0");
+  assert.equal(manifest.version, JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version);
   console.log("Packed SDK installs and runs with ESM, CommonJS, and both declaration entrypoints.");
 } finally {
   rmSync(temporary, { recursive: true, force: true });

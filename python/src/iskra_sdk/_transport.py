@@ -91,8 +91,10 @@ class _Config:
         sse: bool = False,
         query: Mapping[str, Any] | None = None,
         body: Any = None,
+        content: bytes | None = None,
         files: Any = None,
         data: Any = None,
+        extra_headers: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         if self._closed:
             raise RuntimeError("SDK client is closed")
@@ -112,6 +114,11 @@ class _Config:
             headers["Last-Event-ID"] = opts.last_event_id
         if opts.idempotency_key is not None:
             headers["Idempotency-Key"] = opts.idempotency_key
+        if extra_headers is not None:
+            for key, value in extra_headers.items():
+                if "\r" in value or "\n" in value:
+                    raise ValueError(f"{key} header must be single-line")
+                headers[key] = value
         return dict(
             url=self._base_url + path,
             headers=headers,
@@ -121,6 +128,7 @@ class _Config:
             ),
             params=query_values(query),
             json=body,
+            content=content,
             files=files,
             data=data,
             follow_redirects=False,

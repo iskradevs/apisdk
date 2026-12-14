@@ -40,6 +40,12 @@ export interface InlineFile {
   content_base64: string;
   id?: never;
 }
+/** Messenger the turn came from. Display only: shown to the key owner in "API requests". */
+export interface Channel {
+  provider: "telegram" | "max";
+  chat_kind: "private" | "group";
+  chat_title?: string;
+}
 export interface ChatRequest {
   message: string;
   conversation_id?: string;
@@ -50,6 +56,9 @@ export interface ChatRequest {
   include_reasoning?: boolean;
   iskra_exec?: ExecOptions;
   response_format?: { type: "json_schema"; json_schema: unknown };
+  channel?: Channel;
+  /** Words of the person behind `message`, shown to the key owner instead of it. */
+  display_text?: string;
 }
 export interface RunRequest extends Omit<ChatRequest, "files"> {
   files?: FileReference[];
@@ -101,6 +110,14 @@ export interface RunCreated extends Extensible {
   conversation_id: string;
   status: RunStatus;
   expires_at: string;
+}
+export interface RunInputRequest {
+  input_id: string;
+  message: string;
+  file_version_ids?: string[];
+}
+export interface RunInputReceipt extends Extensible {
+  input_id: string;
 }
 export interface RunCancelled extends Extensible {
   run_id: string;
@@ -300,6 +317,7 @@ export interface ExecPlanDefaults extends Extensible {
   options: {
     complexity_levels: Array<{
       level: string;
+      available: boolean;
       coeff: number;
       coeff_known: boolean;
       vision_ok: boolean;
@@ -364,7 +382,7 @@ export interface MemoryBrowseQuery {
   directory_id?: string;
   folder_id?: string;
   q?: string;
-  sort?: "name" | "created_at";
+  sort?: "name" | "created_at" | "size";
   direction?: "asc" | "desc";
   cursor?: string;
   limit?: number;
@@ -493,6 +511,17 @@ export interface MemoryUploadRequest {
 export interface MemoryUploadResponse extends Extensible {
   file: MemoryFile;
   version: MemoryFileVersion;
+}
+export interface MemoryWriteContentRequest {
+  directory_id: string;
+  ifMatch: string;
+  content: string;
+  contentType?: string;
+}
+export interface MemoryWriteContentResponse extends Extensible {
+  path: string;
+  version_id: string;
+  checksum: string;
 }
 export interface AppPublishRequest {
   bundle: UploadFile;

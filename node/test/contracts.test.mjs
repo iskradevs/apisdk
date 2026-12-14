@@ -19,6 +19,9 @@ function invoke(client, fixture) {
   const { operation, request, query, path } = fixture;
   const parts = path.split("/");
   const options = {
+    ...(fixture.request_headers?.["X-Iskra-Run-As"]
+      ? { runAs: fixture.request_headers["X-Iskra-Run-As"] }
+      : {}),
     ...(fixture.request_headers?.["Last-Event-ID"]
       ? { lastEventID: fixture.request_headers["Last-Event-ID"] }
       : {}),
@@ -40,6 +43,8 @@ function invoke(client, fixture) {
       return client.files.download(parts[4], parts.slice(6).map(decodeURIComponent).join("/"));
     case "runs.create":
       return client.runs.create(request, options);
+    case "runs.appendInput":
+      return client.runs.appendInput(parts[4], request, options);
     case "runs.get":
       return client.runs.get(parts[4], query);
     case "runs.cancel":
@@ -83,6 +88,13 @@ function invoke(client, fixture) {
       });
     case "memory.download":
       return client.memory.download(parts[6], query);
+    case "memory.writeContent":
+      return client.memory.writeContent(parts[6], {
+        directory_id: query.directory_id,
+        ifMatch: fixture.request_headers?.["If-Match"],
+        content: request,
+        contentType: fixture.request_headers?.["Content-Type"],
+      });
     case "apps.create":
       return client.apps.create({
         ...request.multipart.fields,
@@ -149,7 +161,7 @@ test("shared HTTP contract fixtures through public methods", async (t) => {
   let serverError;
   const server = createServer(async (req, res) => {
     try {
-      received = true;
+      received++;
       const url = new URL(req.url, "http://local.invalid");
       assert.equal(req.method, current.method);
       assert.equal(url.pathname, "/prefix" + current.path);
@@ -177,7 +189,8 @@ test("shared HTTP contract fixtures through public methods", async (t) => {
               content: await value.text(),
             });
         assert.deepEqual(seenFiles, current.request.multipart.files);
-      } else if (current.request !== undefined)
+      } else if (typeof current.request === "string") assert.equal(bytes.toString("utf8"), current.request);
+      else if (current.request !== undefined)
         assert.deepEqual(JSON.parse(bytes.toString()), current.request);
       else assert.equal(bytes.length, 0);
       const response = current.response;
@@ -208,11 +221,11 @@ test("shared HTTP contract fixtures through public methods", async (t) => {
   for (const fixture of fixtures.cases)
     await t.test(fixture.id, async () => {
       current = fixture;
-      received = false;
+      received = 0;
       serverError = undefined;
       if (fixture.id === "runs.rejectInline") {
         assert.throws(() => invoke(client, fixture), /file/i);
-        assert.equal(received, false);
+        assert.equal(received, 0);
         return;
       }
       let result;
@@ -229,11 +242,13 @@ test("shared HTTP contract fixtures through public methods", async (t) => {
         failure = error;
       }
       if (serverError) throw serverError;
-      assert.equal(received, true);
+      assert.equal(received, 1);
       if (fixture.response.status >= 400) {
         assert.ok(failure instanceof APIError);
         assert.equal(failure.status, fixture.response.status);
         assert.deepEqual(failure.rawBody, fixture.response.body);
+        const retryAfter = fixture.response.headers?.["Retry-After"];
+        if (retryAfter !== undefined) assert.equal(failure.retryAfter, retryAfter);
         if (fixture.response.body?.code) assert.equal(failure.code, fixture.response.body.code);
         if (fixture.response.body?.error?.code)
           assert.equal(failure.code, fixture.response.body.error.code);
@@ -246,8 +261,9 @@ test("shared HTTP contract fixtures through public methods", async (t) => {
           fixture.expect.event_ids,
         );
       else if (fixture.operation === "openai.chatCompletions" && fixture.request?.stream) {
-        assert.ok(result.length > 0);
-        assert.ok(result.every((chunk) => typeof chunk === "object"));
+        if (fixture.expect?.chunks) assert.deepEqual(result, fixture.expect.chunks);
+        else
+          assert.ok(result.some((chunk) => chunk.error?.code === fixture.expect.error_code));
       } else
         assert.deepEqual(
           result,

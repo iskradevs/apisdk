@@ -176,7 +176,8 @@ def test_all_json_routes(operation, method, path, kwargs, body):
     assert seen[0].method == method
     assert seen[0].url.raw_path.decode() == "/prefix" + path
     assert (json.loads(seen[0].content) if seen[0].content else None) == body
-    assert result is None or result == {"ok": True}
+    expected = None if operation in {"chat.delete", "conversations.delete_memory_ref"} else {"ok": True}
+    assert result == expected
 
 
 @pytest.mark.parametrize(
@@ -542,3 +543,82 @@ def test_memory_download_encodes_representation_query():
         "asset": "styles/a&b.css",
         "download": "1",
     }
+
+
+def test_memory_write_content_sends_raw_utf8_crlf_and_empty_sync():
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json={"path": "Карточка проекта.md", "version_id": "v2", "checksum": "sha256-v2"},
+        )
+
+    markdown = '# Карточка проекта\r\nСтрока "один"\r\n'
+    with client_for(handler) as client:
+        result = client.memory.write_content(
+            "f/1",
+            directory_id="d 1",
+            if_match='"sha256-v1"',
+            content=markdown,
+            content_type="text/markdown; charset=utf-8",
+        )
+        assert result["checksum"] == "sha256-v2"
+        client.memory.write_content(
+            "f/1",
+            directory_id="d1",
+            if_match="sha256-v2",
+            content="",
+        )
+        with pytest.raises(ValueError, match="if_match"):
+            client.memory.write_content("f/1", directory_id="d1", if_match="   ", content="x")
+
+    assert seen[0].method == "PUT"
+    assert seen[0].url.raw_path == b"/prefix/api/v1/memory/resources/files/f%2F1/content?directory_id=d+1"
+    assert dict(seen[0].url.params) == {"directory_id": "d 1"}
+    assert seen[0].headers["if-match"] == '"sha256-v1"'
+    assert seen[0].headers["content-type"] == "text/markdown; charset=utf-8"
+    assert seen[0].content == markdown.encode("utf-8")
+
+    assert seen[1].headers["if-match"] == "sha256-v2"
+    assert seen[1].headers["content-type"] == "text/plain; charset=utf-8"
+    assert seen[1].content == b""
+
+
+async def test_memory_write_content_sends_raw_utf8_crlf_and_empty_async():
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json={"path": "Карточка проекта.md", "version_id": "v3", "checksum": "sha256-v3"},
+        )
+
+    markdown = "# Карточка\r\nОбновлено\r\n"
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as external:
+        async with sdk.AsyncIskra(
+            api_key="isk_secret", base_url="https://test.invalid/prefix/", http_client=external
+        ) as client:
+            result = await client.memory.write_content(
+                "f/1",
+                directory_id="d1",
+                if_match='"sha256-v2"',
+                content=markdown,
+                content_type="text/markdown; charset=utf-8",
+            )
+            assert result["checksum"] == "sha256-v3"
+            await client.memory.write_content(
+                "f/1",
+                directory_id="d1",
+                if_match="sha256-v3",
+                content="",
+            )
+
+    assert seen[0].method == "PUT"
+    assert seen[0].headers["if-match"] == '"sha256-v2"'
+    assert seen[0].headers["content-type"] == "text/markdown; charset=utf-8"
+    assert seen[0].content == markdown.encode("utf-8")
+    assert seen[1].headers["content-type"] == "text/plain; charset=utf-8"
+    assert seen[1].content == b""

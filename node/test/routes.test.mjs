@@ -251,3 +251,60 @@ test("rejects base URLs with empty query or fragment markers instead of swallowi
     assert.throws(() => new sdk.Iskra({ apiKey: "key", baseUrl }), /baseUrl/);
   }
 });
+
+test("memory.writeContent sends raw UTF-8 text (including CRLF and empty string) with If-Match and Content-Type", async () => {
+  const seen = [];
+  const client = new sdk.Iskra({
+    apiKey: "isk_secret",
+    baseUrl: "https://host.invalid/prefix",
+    fetch: async (url, init) => {
+      seen.push({
+        url: String(url),
+        method: init.method,
+        headers: new Headers(init.headers),
+        body: init.body,
+      });
+      return Response.json({
+        path: "Карточка проекта.md",
+        version_id: "v2",
+        checksum: "sha256-v2",
+      });
+    },
+  });
+
+  const markdown = "# Карточка проекта\r\nСтрока \"один\"\r\n";
+  const first = await client.memory.writeContent("f/1", {
+    directory_id: "d 1",
+    ifMatch: '"sha256-v1"',
+    content: markdown,
+    contentType: "text/markdown; charset=utf-8",
+  });
+  assert.equal(first.checksum, "sha256-v2");
+  assert.equal(
+    seen[0].url,
+    "https://host.invalid/prefix/api/v1/memory/resources/files/f%2F1/content?directory_id=d+1",
+  );
+  assert.equal(seen[0].method, "PUT");
+  assert.equal(seen[0].headers.get("if-match"), '"sha256-v1"');
+  assert.equal(seen[0].headers.get("content-type"), "text/markdown; charset=utf-8");
+  assert.equal(seen[0].body, markdown);
+
+  await client.memory.writeContent("f/1", {
+    directory_id: "d1",
+    ifMatch: "sha256-v2",
+    content: "",
+  });
+  assert.equal(seen[1].headers.get("if-match"), "sha256-v2");
+  assert.equal(seen[1].headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(seen[1].body, "");
+
+  assert.throws(
+    () =>
+      client.memory.writeContent("f/1", {
+        directory_id: "d1",
+        ifMatch: "   ",
+        content: "x",
+      }),
+    /ifMatch/,
+  );
+});
